@@ -22,6 +22,7 @@ final class TransfersApi
 
     /**
      * `POST /bank-transfers` · `bank:write`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2), `received` (amount, scale 2).
      *
      * @param array{
      *     from: string,

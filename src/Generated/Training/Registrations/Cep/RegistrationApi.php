@@ -24,11 +24,12 @@ final class RegistrationApi
      *
      * @param array{lang?: string, download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $query = [], array $options = []): void
+    public function get(string|int $id, array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('training.registrations.cep.registration.get', 'GET', '/training/registrations/{id}/cep/registration', ['id' => $id], $query, null, $options, 16);
+        return $this->_client->call('training.registrations.cep.registration.get', 'GET', '/training/registrations/{id}/cep/registration', ['id' => $id], $query, null, $options, 16);
     }
 }

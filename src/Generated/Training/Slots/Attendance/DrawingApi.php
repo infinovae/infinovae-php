@@ -23,11 +23,12 @@ final class DrawingApi
      * `GET /training/slots/{slot}/attendance/{registration}/drawing` · `training:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $slot, string|int $registration, array $options = []): void
+    public function get(string|int $slot, string|int $registration, array $options = []): \Infinovae\File
     {
-        $this->_client->call('training.slots.attendance.drawing.get', 'GET', '/training/slots/{slot}/attendance/{registration}/drawing', ['slot' => $slot, 'registration' => $registration], [], null, $options, 0);
+        return $this->_client->call('training.slots.attendance.drawing.get', 'GET', '/training/slots/{slot}/attendance/{registration}/drawing', ['slot' => $slot, 'registration' => $registration], [], null, $options, 0);
     }
 }

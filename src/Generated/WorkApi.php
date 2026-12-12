@@ -65,6 +65,7 @@ final class WorkApi
 
     /**
      * `POST /works/{id}/expand` · `work:read`
+     * In minor units (`\Infinovae\Money`): `unitPrice` (amount, scale 5).
      *
      * @param array{entity: string, unitPrice: int, lang?: string} $body
      * @param RequestOptions $options

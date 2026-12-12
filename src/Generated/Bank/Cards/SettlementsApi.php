@@ -22,6 +22,7 @@ final class SettlementsApi
 
     /**
      * `POST /bank-cards/{id}/settlements` · `bank:write`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{date: string, amount: int, closes?: string, entries?: list<string>} $body
      * @param RequestOptions $options

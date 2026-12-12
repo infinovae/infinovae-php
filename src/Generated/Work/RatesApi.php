@@ -37,6 +37,7 @@ final class RatesApi
 
     /**
      * `PUT /work-rates` · `work:read`
+     * In minor units (`\Infinovae\Money`): `rates.hourly[].hourlyCost` (amount, scale 2).
      *
      * @param array{
      *     entity: string,

@@ -33,11 +33,12 @@ final class ExportApi
      *     lang?: 'fr'|'en'|'de'|'es'|'it'|'nl'|'pt',
      * } $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('margin.report.export.get', 'GET', '/margins/report/export', [], $query, null, $options, 16);
+        return $this->_client->call('margin.report.export.get', 'GET', '/margins/report/export', [], $query, null, $options, 16);
     }
 }

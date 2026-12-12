@@ -35,6 +35,7 @@ final class ThresholdsApi
 
     /**
      * `PUT /stock-thresholds` · `stock:write`
+     * In minor units (`\Infinovae\Money`): `alert` (quantity, scale 3), `desired` (quantity, scale 3).
      *
      * @param array{product: string, entity?: string, alert?: int|null, desired?: int|null} $body
      * @param RequestOptions $options

@@ -108,7 +108,7 @@ final class ReportsApi
 
     /**
      * `POST /expense-reports` · `expense:write`
-     * In minor units (`\Infinovae\Money`): `lines[].amount` (amount, scale 2), `lines[].originalAmount` (amount, scale 2), `lines[].vat` (amount, scale 2).
+     * In minor units (`\Infinovae\Money`): `lines[].amount` (amount, scale 2), `lines[].originalAmount` (amount, scale 2), `lines[].vat` (amount, scale 2), `lines[].litres` (quantity, scale 3).
      *
      * @param array{
      *     entity?: string,
@@ -171,7 +171,7 @@ final class ReportsApi
 
     /**
      * `POST /expense-reports/{id}/lines` · `expense:write`
-     * In minor units (`\Infinovae\Money`): `lines[].amount` (amount, scale 2), `lines[].originalAmount` (amount, scale 2), `lines[].vat` (amount, scale 2).
+     * In minor units (`\Infinovae\Money`): `lines[].amount` (amount, scale 2), `lines[].originalAmount` (amount, scale 2), `lines[].vat` (amount, scale 2), `lines[].litres` (quantity, scale 3).
      *
      * @param array{
      *     version: int,
@@ -329,7 +329,7 @@ final class ReportsApi
 
     /**
      * `PATCH /expense-reports/{id}` · `expense:write`
-     * In minor units (`\Infinovae\Money`): `lines[].amount` (amount, scale 2), `lines[].originalAmount` (amount, scale 2), `lines[].vat` (amount, scale 2).
+     * In minor units (`\Infinovae\Money`): `lines[].amount` (amount, scale 2), `lines[].originalAmount` (amount, scale 2), `lines[].vat` (amount, scale 2), `lines[].litres` (quantity, scale 3).
      *
      * @param array{
      *     version: int,

@@ -22,6 +22,7 @@ final class FromCustomerOrderApi
 
     /**
      * `POST /supplier-orders/from-customer-order` · `supplierorder:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3).
      *
      * @param array{
      *     order: string,

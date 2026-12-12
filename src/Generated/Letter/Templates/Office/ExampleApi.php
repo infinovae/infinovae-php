@@ -24,11 +24,12 @@ final class ExampleApi
      *
      * @param array{type: string, format: 'docx'|'odt', lang?: string} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('letter.templates.office.example.get', 'GET', '/letter-templates/office/example', [], $query, null, $options, 16);
+        return $this->_client->call('letter.templates.office.example.get', 'GET', '/letter-templates/office/example', [], $query, null, $options, 16);
     }
 }

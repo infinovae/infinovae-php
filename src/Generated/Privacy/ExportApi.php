@@ -24,11 +24,12 @@ final class ExportApi
      *
      * @param array{lang?: string} $query
      * @param RequestOptions $options
+     * @return string
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $target, string|int $id, array $query = [], array $options = []): void
+    public function get(string|int $target, string|int $id, array $query = [], array $options = []): mixed
     {
-        $this->_client->call('privacy.export.get', 'GET', '/privacy/{target}/{id}/export', ['target' => $target, 'id' => $id], $query, null, $options, 16);
+        return $this->_client->call('privacy.export.get', 'GET', '/privacy/{target}/{id}/export', ['target' => $target, 'id' => $id], $query, null, $options, 16);
     }
 }

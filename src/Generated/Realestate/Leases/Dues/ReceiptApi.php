@@ -24,11 +24,12 @@ final class ReceiptApi
      *
      * @param array{download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $due, array $query = [], array $options = []): void
+    public function get(string|int $id, string|int $due, array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('realestate.leases.dues.receipt.get', 'GET', '/leases/{id}/dues/{due}/receipt', ['id' => $id, 'due' => $due], $query, null, $options, 16);
+        return $this->_client->call('realestate.leases.dues.receipt.get', 'GET', '/leases/{id}/dues/{due}/receipt', ['id' => $id, 'due' => $due], $query, null, $options, 16);
     }
 }

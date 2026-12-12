@@ -22,6 +22,7 @@ final class PartialCreditNoteApi
 
     /**
      * `POST /invoices/{id}/partial-credit-note` · `invoice:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3).
      *
      * @param array{
      *     lines: list<array{line: string, quantity: int}>,

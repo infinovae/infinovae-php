@@ -29,6 +29,7 @@ final class PaymentsApi
 
     /**
      * `POST /payments` · `invoice:pay`
+     * In minor units (`\Infinovae\Money`): `entityAmount` (amount, scale 2), `allocations[].amount` (amount, scale 2), `overpaid` (amount, scale 2), `credits[].amount` (amount, scale 2).
      *
      * @param array{
      *     kind?: 'received'|'refund'|'reversal'|'returned',

@@ -50,6 +50,7 @@ final class LandedcostApi
 
     /**
      * `POST /landed-costs` · `landedcost:write`
+     * In minor units (`\Infinovae\Money`): `charges[].amount` (amount, scale 2), `charges[].original` (amount, scale 2).
      *
      * @param array{
      *     entity: string,
@@ -164,6 +165,7 @@ final class LandedcostApi
 
     /**
      * `PATCH /landed-costs/{id}` · `landedcost:write`
+     * In minor units (`\Infinovae\Money`): `charges[].amount` (amount, scale 2), `charges[].original` (amount, scale 2).
      *
      * @param array{
      *     version: int,

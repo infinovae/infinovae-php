@@ -139,6 +139,7 @@ final class ContractApi
 
     /**
      * `POST /contracts` · `contract:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     customer: string,
@@ -256,6 +257,7 @@ final class ContractApi
 
     /**
      * `POST /contracts/{id}/line-defaults` · `contract:write`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{product?: string, productKind?: 'product'|'service', quantity?: int} $body
      * @param RequestOptions $options
@@ -391,6 +393,7 @@ final class ContractApi
 
     /**
      * `POST /contracts/{id}/services` · `contract:activate`
+     * In minor units (`\Infinovae\Money`): `line.quantity` (quantity, scale 3), `line.unitPrice` (amount, scale 5), `line.rental.base` (amount, scale 5), `line.work.reference` (quantity, scale 3), `line.work.perUnit` (quantity, scale 3), `line.eco.perUnit` (quantity, scale 3), `line.eco.amount` (amount, scale 5), `line.cost.unitCost` (amount, scale 5).
      *
      * @param array{version: int, start?: string|null, line: SaleLineInput} $body
      * @param RequestOptions $options
@@ -405,6 +408,7 @@ final class ContractApi
 
     /**
      * `PATCH /contracts/{id}` · `contract:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     version: int,

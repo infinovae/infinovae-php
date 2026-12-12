@@ -80,6 +80,7 @@ final class EntriesApi
 
     /**
      * `PATCH /bank-entries/{id}` · `bank:write`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{
      *     date?: string,

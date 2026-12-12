@@ -56,6 +56,7 @@ final class LoanApi
 
     /**
      * `POST /loans` · `loan:write`
+     * In minor units (`\Infinovae\Money`): `capital` (amount, scale 2), `insurance.amount` (amount, scale 2).
      *
      * @param array{
      *     entity?: string,
@@ -115,6 +116,7 @@ final class LoanApi
 
     /**
      * `POST /loans/{id}/early-repayment` · `loan:pay`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2), `interest` (amount, scale 2), `penalty` (amount, scale 2).
      *
      * @param array{
      *     version: int,
@@ -244,6 +246,7 @@ final class LoanApi
 
     /**
      * `POST /loans/preview` · `loan:read`
+     * In minor units (`\Infinovae\Money`): `capital` (amount, scale 2), `insurance.amount` (amount, scale 2).
      *
      * @param array{
      *     capital: int,
@@ -283,6 +286,7 @@ final class LoanApi
 
     /**
      * `PATCH /loans/{id}` · `loan:write`
+     * In minor units (`\Infinovae\Money`): `capital` (amount, scale 2), `insurance.amount` (amount, scale 2).
      *
      * @param array{
      *     version: int,

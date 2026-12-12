@@ -25,6 +25,7 @@ final class TransfersApi
 
     /**
      * `POST /stock-transfers` · `stock:move`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{
      *     product: string,

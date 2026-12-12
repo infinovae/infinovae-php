@@ -22,6 +22,7 @@ final class RefundApi
 
     /**
      * `POST /pos/deposits/refund` · `pos:refund`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{session: string, product: string, quantity: int, method: string} $body
      * @param RequestOptions $options

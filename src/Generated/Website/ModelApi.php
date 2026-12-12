@@ -24,12 +24,13 @@ final class ModelApi
      * `GET /websites/{id}/model` · `website:read`
      *
      * @param RequestOptions $options
+     * @return string
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): mixed
     {
-        $this->_client->call('website.model.get', 'GET', '/websites/{id}/model', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('website.model.get', 'GET', '/websites/{id}/model', ['id' => $id], [], null, $options, 0);
     }
 
     /**

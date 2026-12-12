@@ -21,6 +21,7 @@ final class RefundApi
 
     /**
      * `POST /customer-credits/{id}/refund` · `invoice:pay`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2), `entityAmount` (amount, scale 2).
      *
      * @param array{
      *     date: string,

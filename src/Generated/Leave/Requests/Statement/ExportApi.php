@@ -24,11 +24,12 @@ final class ExportApi
      *
      * @param array{entity: string, month: string, lang?: 'fr'|'en'|'de'|'es'|'it'|'nl'|'pt'} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('leave.requests.statement.export.get', 'GET', '/leave-requests/statement/export', [], $query, null, $options, 16);
+        return $this->_client->call('leave.requests.statement.export.get', 'GET', '/leave-requests/statement/export', [], $query, null, $options, 16);
     }
 }

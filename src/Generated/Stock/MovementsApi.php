@@ -47,6 +47,7 @@ final class MovementsApi
 
     /**
      * `POST /stock-movements/batch` · `stock:move`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitCost` (amount, scale 5).
      *
      * @param array{
      *     entity?: string,
@@ -70,6 +71,7 @@ final class MovementsApi
 
     /**
      * `POST /stock-movements` · `stock:move`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3), `unitCost` (amount, scale 5).
      *
      * @param array{
      *     product: string,

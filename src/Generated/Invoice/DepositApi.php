@@ -22,6 +22,7 @@ final class DepositApi
 
     /**
      * `POST /invoices/deposit` · `invoice:write`
+     * In minor units (`\Infinovae\Money`): `value` (amount, scale 2).
      *
      * @param array{kind: 'Order'|'Quote', id: string, mode: 'percent', value: int}|array{kind: 'Order'|'Quote', id: string, mode: 'amount', value: int, includingTax: bool} $body
      * @param RequestOptions $options

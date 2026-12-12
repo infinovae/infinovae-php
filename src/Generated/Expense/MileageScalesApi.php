@@ -65,6 +65,7 @@ final class MileageScalesApi
 
     /**
      * `PUT /mileage-scales` · `expense:configure`
+     * In minor units (`\Infinovae\Money`): `brackets[].perKm` (amount, scale 5), `brackets[].fixed` (amount, scale 2).
      *
      * @param array{
      *     country: string,

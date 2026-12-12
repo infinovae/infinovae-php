@@ -22,6 +22,7 @@ final class InstallmentsApi
 
     /**
      * `POST /loans/{id}/installments/{number}/pay` · `loan:pay`
+     * In minor units (`\Infinovae\Money`): `interest` (amount, scale 2), `insurance` (amount, scale 2).
      *
      * @param array{version: int, date?: string, interest?: int, insurance?: int} $body
      * @param RequestOptions $options

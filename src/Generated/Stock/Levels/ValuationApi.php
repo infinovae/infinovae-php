@@ -37,6 +37,7 @@ final class ValuationApi
 
     /**
      * `PUT /stock-levels/valuation` · `stock:move`
+     * In minor units (`\Infinovae\Money`): `averageCost` (amount, scale 5).
      *
      * @param array{product: string, entity: string, averageCost: int} $body
      * @param RequestOptions $options

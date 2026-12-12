@@ -23,11 +23,12 @@ final class ThumbApi
      * `GET /website-stock/{image}/thumb` · `website:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $image, array $options = []): void
+    public function get(string|int $image, array $options = []): \Infinovae\File
     {
-        $this->_client->call('website.stock.thumb.get', 'GET', '/website-stock/{image}/thumb', ['image' => $image], [], null, $options, 0);
+        return $this->_client->call('website.stock.thumb.get', 'GET', '/website-stock/{image}/thumb', ['image' => $image], [], null, $options, 0);
     }
 }

@@ -24,11 +24,12 @@ final class AttendanceApi
      *
      * @param array{lang?: string, download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $period, array $query = [], array $options = []): void
+    public function get(string|int $id, string|int $period, array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('training.registrations.cep.attendance.get', 'GET', '/training/registrations/{id}/cep/attendance/{period}', ['id' => $id, 'period' => $period], $query, null, $options, 16);
+        return $this->_client->call('training.registrations.cep.attendance.get', 'GET', '/training/registrations/{id}/cep/attendance/{period}', ['id' => $id, 'period' => $period], $query, null, $options, 16);
     }
 }

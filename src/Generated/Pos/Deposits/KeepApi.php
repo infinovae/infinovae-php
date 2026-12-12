@@ -22,6 +22,7 @@ final class KeepApi
 
     /**
      * `POST /pos/deposits/keep` · `pos:refund`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{session: string, product: string, quantity: int} $body
      * @param RequestOptions $options

@@ -26,6 +26,7 @@ final class SupplierCreditsApi
 
     /**
      * `POST /supplier-credits/apply` · `supplierinvoice:pay`
+     * In minor units (`\Infinovae\Money`): `uses[].amount` (amount, scale 2).
      *
      * @param array{uses: list<array{credit: string, invoice: string, amount: int}>} $body
      * @param RequestOptions $options
@@ -115,6 +116,7 @@ final class SupplierCreditsApi
 
     /**
      * `POST /supplier-credits/{id}/split` · `supplierinvoice:pay`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{amount: int} $body
      * @param RequestOptions $options
@@ -129,6 +131,7 @@ final class SupplierCreditsApi
 
     /**
      * `POST /supplier-credits/{id}/use` · `supplierinvoice:pay`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{invoice: string, amount?: int} $body
      * @param RequestOptions $options

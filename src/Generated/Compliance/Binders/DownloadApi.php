@@ -23,11 +23,12 @@ final class DownloadApi
      * `GET /compliance-binders/{id}/download` · `compliance:export`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): \Infinovae\File
     {
-        $this->_client->call('compliance.binders.download.get', 'GET', '/compliance-binders/{id}/download', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('compliance.binders.download.get', 'GET', '/compliance-binders/{id}/download', ['id' => $id], [], null, $options, 0);
     }
 }

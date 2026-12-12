@@ -50,6 +50,7 @@ final class AccountsApi
 
     /**
      * `POST /bank-accounts` · `bank:write`
+     * In minor units (`\Infinovae\Money`): `openingBalance` (amount, scale 2).
      *
      * @param array{
      *     label?: string,
@@ -122,6 +123,7 @@ final class AccountsApi
 
     /**
      * `PATCH /bank-accounts/{id}` · `bank:write`
+     * In minor units (`\Infinovae\Money`): `openingBalance` (amount, scale 2).
      *
      * @param array{
      *     label?: string,

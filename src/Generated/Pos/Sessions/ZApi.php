@@ -23,11 +23,12 @@ final class ZApi
      * `GET /pos/sessions/{id}/z` · `pos:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): \Infinovae\File
     {
-        $this->_client->call('pos.sessions.z.get', 'GET', '/pos/sessions/{id}/z', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('pos.sessions.z.get', 'GET', '/pos/sessions/{id}/z', ['id' => $id], [], null, $options, 0);
     }
 }

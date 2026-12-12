@@ -38,11 +38,12 @@ final class VideosApi
      * `GET /appearance/sign-in/videos/{id}` · `module:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): \Infinovae\File
     {
-        $this->_client->call('appearance.signIn.videos.get', 'GET', '/appearance/sign-in/videos/{id}', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('appearance.signIn.videos.get', 'GET', '/appearance/sign-in/videos/{id}', ['id' => $id], [], null, $options, 0);
     }
 }

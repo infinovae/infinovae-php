@@ -21,6 +21,7 @@ final class LimitsApi
 
     /**
      * `POST /expense-limits` · `expense:configure`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{
      *     entity?: string,
@@ -73,6 +74,7 @@ final class LimitsApi
 
     /**
      * `PATCH /expense-limits/{id}` · `expense:configure`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{
      *     version: int,

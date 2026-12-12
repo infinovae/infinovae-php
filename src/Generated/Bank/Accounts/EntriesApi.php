@@ -22,6 +22,7 @@ final class EntriesApi
 
     /**
      * `POST /bank-accounts/{id}/entries` · `bank:write`
+     * In minor units (`\Infinovae\Money`): `amount` (amount, scale 2).
      *
      * @param array{
      *     date: string,

@@ -113,6 +113,7 @@ final class LotsApi
 
     /**
      * `POST /stock-lots/{id}/scrap` · `stock:move`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{reason: string, warehouse?: string, quantity?: int, date?: string} $body
      * @param RequestOptions $options

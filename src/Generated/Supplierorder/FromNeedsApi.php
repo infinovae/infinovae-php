@@ -22,6 +22,7 @@ final class FromNeedsApi
 
     /**
      * `POST /supplier-orders/from-needs` · `supplierorder:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3).
      *
      * @param array{
      *     entity?: string,

@@ -24,11 +24,12 @@ final class PreviewApi
      *
      * @param array{entity?: string, lang?: 'fr'|'en'|'de'|'es'|'it'|'nl'|'pt'} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query = [], array $options = []): void
+    public function get(array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('status.page.preview.get', 'GET', '/status/page/preview', [], $query, null, $options, 16);
+        return $this->_client->call('status.page.preview.get', 'GET', '/status/page/preview', [], $query, null, $options, 16);
     }
 }

@@ -24,11 +24,12 @@ final class FecApi
      *
      * @param array{entity: string, from: string, to: string} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('accounting.fec.get', 'GET', '/accounting/fec', [], $query, null, $options, 16);
+        return $this->_client->call('accounting.fec.get', 'GET', '/accounting/fec', [], $query, null, $options, 16);
     }
 }

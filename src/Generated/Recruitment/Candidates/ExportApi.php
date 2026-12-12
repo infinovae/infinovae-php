@@ -23,11 +23,12 @@ final class ExportApi
      * `GET /candidates/{id}/export` · `recruitment:screen`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): \Infinovae\File
     {
-        $this->_client->call('recruitment.candidates.export.get', 'GET', '/candidates/{id}/export', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('recruitment.candidates.export.get', 'GET', '/candidates/{id}/export', ['id' => $id], [], null, $options, 0);
     }
 }

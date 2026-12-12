@@ -23,11 +23,12 @@ final class FilesApi
      * `GET /intraeu/declarations/{id}/files/{format}` · `intraeu:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $format, array $options = []): void
+    public function get(string|int $id, string|int $format, array $options = []): \Infinovae\File
     {
-        $this->_client->call('intraeu.declarations.files.get', 'GET', '/intraeu/declarations/{id}/files/{format}', ['id' => $id, 'format' => $format], [], null, $options, 0);
+        return $this->_client->call('intraeu.declarations.files.get', 'GET', '/intraeu/declarations/{id}/files/{format}', ['id' => $id, 'format' => $format], [], null, $options, 0);
     }
 }

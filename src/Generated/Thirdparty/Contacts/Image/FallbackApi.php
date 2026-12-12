@@ -23,11 +23,12 @@ final class FallbackApi
      * `GET /contacts/{id}/image/fallback` · `thirdparty:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): \Infinovae\File
     {
-        $this->_client->call('thirdparty.contacts.image.fallback.get', 'GET', '/contacts/{id}/image/fallback', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('thirdparty.contacts.image.fallback.get', 'GET', '/contacts/{id}/image/fallback', ['id' => $id], [], null, $options, 0);
     }
 }

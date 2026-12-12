@@ -24,11 +24,12 @@ final class EvaluationFormApi
      *
      * @param array{lang?: string, download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $phase, array $query = [], array $options = []): void
+    public function get(string|int $id, string|int $phase, array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('training.sessions.evaluationForm.get', 'GET', '/training/sessions/{id}/evaluation-form/{phase}', ['id' => $id, 'phase' => $phase], $query, null, $options, 16);
+        return $this->_client->call('training.sessions.evaluationForm.get', 'GET', '/training/sessions/{id}/evaluation-form/{phase}', ['id' => $id, 'phase' => $phase], $query, null, $options, 16);
     }
 }

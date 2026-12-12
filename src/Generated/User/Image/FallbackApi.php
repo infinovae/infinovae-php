@@ -23,11 +23,12 @@ final class FallbackApi
      * `GET /users/{id}/image/fallback` · `user:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): \Infinovae\File
     {
-        $this->_client->call('user.image.fallback.get', 'GET', '/users/{id}/image/fallback', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('user.image.fallback.get', 'GET', '/users/{id}/image/fallback', ['id' => $id], [], null, $options, 0);
     }
 }

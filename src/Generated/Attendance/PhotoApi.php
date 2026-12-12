@@ -23,11 +23,12 @@ final class PhotoApi
      * `GET /attendance/{id}/photo/{side}` · `attendance:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $side, array $options = []): void
+    public function get(string|int $id, string|int $side, array $options = []): \Infinovae\File
     {
-        $this->_client->call('attendance.photo.get', 'GET', '/attendance/{id}/photo/{side}', ['id' => $id, 'side' => $side], [], null, $options, 0);
+        return $this->_client->call('attendance.photo.get', 'GET', '/attendance/{id}/photo/{side}', ['id' => $id, 'side' => $side], [], null, $options, 0);
     }
 }

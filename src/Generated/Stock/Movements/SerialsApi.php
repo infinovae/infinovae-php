@@ -21,6 +21,7 @@ final class SerialsApi
 
     /**
      * `POST /stock-movements/serials` · `stock:move`
+     * In minor units (`\Infinovae\Money`): `unitCost` (amount, scale 5).
      *
      * @param array{
      *     product: string,

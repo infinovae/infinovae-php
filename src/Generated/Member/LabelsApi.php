@@ -44,11 +44,12 @@ final class LabelsApi
      *     lang?: 'fr'|'en'|'de'|'es'|'it'|'nl'|'pt',
      * } $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('member.labels.get', 'GET', '/members/labels', [], $query, null, $options, 24);
+        return $this->_client->call('member.labels.get', 'GET', '/members/labels', [], $query, null, $options, 24);
     }
 }

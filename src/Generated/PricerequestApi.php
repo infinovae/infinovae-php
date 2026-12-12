@@ -92,6 +92,7 @@ final class PricerequestApi
 
     /**
      * `POST /price-requests` · `pricerequest:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     supplier: string,
@@ -176,6 +177,7 @@ final class PricerequestApi
 
     /**
      * `POST /price-requests/{id}/line-defaults` · `pricerequest:write`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{product?: string, productKind?: 'product'|'service', quantity?: int} $body
      * @param RequestOptions $options
@@ -311,6 +313,7 @@ final class PricerequestApi
 
     /**
      * `PATCH /price-requests/{id}` · `pricerequest:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     version: int,

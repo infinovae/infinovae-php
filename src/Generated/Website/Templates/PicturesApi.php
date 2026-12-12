@@ -23,12 +23,13 @@ final class PicturesApi
      * `GET /website-templates/{id}/pictures/{picture}` · `website:read`
      *
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $picture, array $options = []): void
+    public function get(string|int $id, string|int $picture, array $options = []): \Infinovae\File
     {
-        $this->_client->call('website.templates.pictures.get', 'GET', '/website-templates/{id}/pictures/{picture}', ['id' => $id, 'picture' => $picture], [], null, $options, 0);
+        return $this->_client->call('website.templates.pictures.get', 'GET', '/website-templates/{id}/pictures/{picture}', ['id' => $id, 'picture' => $picture], [], null, $options, 0);
     }
 
     /**

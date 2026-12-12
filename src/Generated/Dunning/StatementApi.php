@@ -24,11 +24,12 @@ final class StatementApi
      *
      * @param array{entity: string, customer: string, lang?: string} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('dunning.statement.get', 'GET', '/dunning/statement', [], $query, null, $options, 16);
+        return $this->_client->call('dunning.statement.get', 'GET', '/dunning/statement', [], $query, null, $options, 16);
     }
 }

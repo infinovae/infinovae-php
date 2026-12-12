@@ -145,6 +145,7 @@ final class QuoteApi
 
     /**
      * `POST /quotes` · `quote:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     customer: string,
@@ -260,6 +261,7 @@ final class QuoteApi
 
     /**
      * `POST /quotes/{id}/line-defaults` · `quote:write`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{
      *     product?: string,
@@ -400,6 +402,7 @@ final class QuoteApi
 
     /**
      * `PATCH /quotes/{id}` · `quote:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     version: int,

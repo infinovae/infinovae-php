@@ -125,6 +125,7 @@ final class TicketsApi
 
     /**
      * `POST /pos/tickets/{id}/items` · `pos:sell`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3), `unitPrice` (amount, scale 5).
      *
      * @param array{
      *     version?: int,
@@ -281,6 +282,7 @@ final class TicketsApi
 
     /**
      * `POST /pos/tickets/{id}/pay` · `pos:sell`
+     * In minor units (`\Infinovae\Money`): `payments[].amount` (amount, scale 2), `tip.amount` (amount, scale 2), `shares[].amount` (amount, scale 2).
      *
      * @param array{
      *     payments: list<array{method: string, amount: int, giftCard?: string}>,
@@ -314,6 +316,7 @@ final class TicketsApi
 
     /**
      * `POST /pos/tickets/{id}/split` · `pos:sell`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3).
      *
      * @param array{version: int, lines: list<array{line: string, quantity: int}>} $body
      * @param RequestOptions $options
@@ -328,6 +331,7 @@ final class TicketsApi
 
     /**
      * `PATCH /pos/tickets/{id}` · `pos:sell`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5).
      *
      * @param array{
      *     version: int,

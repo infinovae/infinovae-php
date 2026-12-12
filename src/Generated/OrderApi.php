@@ -134,6 +134,7 @@ final class OrderApi
 
     /**
      * `POST /orders` · `order:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     customer: string,
@@ -264,6 +265,7 @@ final class OrderApi
 
     /**
      * `POST /orders/{id}/line-defaults` · `order:write`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{
      *     product?: string,
@@ -463,6 +465,7 @@ final class OrderApi
 
     /**
      * `PATCH /orders/{id}` · `order:write`
+     * In minor units (`\Infinovae\Money`): `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     version: int,

@@ -38,11 +38,12 @@ final class ConvocationApi
      *
      * @param array{lang?: string, download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $trainer, array $query = [], array $options = []): void
+    public function get(string|int $id, string|int $trainer, array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('training.sessions.trainers.convocation.get', 'GET', '/training/sessions/{id}/trainers/{trainer}/convocation', ['id' => $id, 'trainer' => $trainer], $query, null, $options, 16);
+        return $this->_client->call('training.sessions.trainers.convocation.get', 'GET', '/training/sessions/{id}/trainers/{trainer}/convocation', ['id' => $id, 'trainer' => $trainer], $query, null, $options, 16);
     }
 }

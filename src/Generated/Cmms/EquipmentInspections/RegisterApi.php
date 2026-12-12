@@ -24,11 +24,12 @@ final class RegisterApi
      *
      * @param array{entity?: string, site?: string, lang?: 'fr'|'en'|'de'|'es'|'it'|'nl'|'pt', download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query = [], array $options = []): void
+    public function get(array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('cmms.equipmentInspections.register.get', 'GET', '/equipment-inspections/register', [], $query, null, $options, 16);
+        return $this->_client->call('cmms.equipmentInspections.register.get', 'GET', '/equipment-inspections/register', [], $query, null, $options, 16);
     }
 }

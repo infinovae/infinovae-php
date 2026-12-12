@@ -162,6 +162,7 @@ final class SupplierinvoiceApi
 
     /**
      * `POST /supplier-invoices` · `supplierinvoice:write`
+     * In minor units (`\Infinovae\Money`): `declared.net` (amount, scale 2), `declared.vat` (amount, scale 2), `declared.gross` (amount, scale 2), `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     supplier: string,
@@ -298,6 +299,7 @@ final class SupplierinvoiceApi
 
     /**
      * `POST /supplier-invoices/{id}/line-defaults` · `supplierinvoice:write`
+     * In minor units (`\Infinovae\Money`): `quantity` (quantity, scale 3).
      *
      * @param array{product?: string, productKind?: 'product'|'service', quantity?: int} $body
      * @param RequestOptions $options
@@ -442,6 +444,7 @@ final class SupplierinvoiceApi
 
     /**
      * `PATCH /supplier-invoices/{id}` · `supplierinvoice:write`
+     * In minor units (`\Infinovae\Money`): `declared.net` (amount, scale 2), `declared.vat` (amount, scale 2), `declared.gross` (amount, scale 2), `lines[].quantity` (quantity, scale 3), `lines[].unitPrice` (amount, scale 5), `lines[].rental.base` (amount, scale 5), `lines[].work.reference` (quantity, scale 3), `lines[].work.perUnit` (quantity, scale 3), `lines[].eco.perUnit` (quantity, scale 3), `lines[].eco.amount` (amount, scale 5), `lines[].cost.unitCost` (amount, scale 5).
      *
      * @param array{
      *     version: int,

@@ -23,11 +23,12 @@ final class PayloadApi
      * `GET /itasset/receipts/{id}/payload` · `itasset:write`
      *
      * @param RequestOptions $options
+     * @return string|\Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $options = []): void
+    public function get(string|int $id, array $options = []): mixed
     {
-        $this->_client->call('itasset.receipts.payload.get', 'GET', '/itasset/receipts/{id}/payload', ['id' => $id], [], null, $options, 0);
+        return $this->_client->call('itasset.receipts.payload.get', 'GET', '/itasset/receipts/{id}/payload', ['id' => $id], [], null, $options, 0);
     }
 }

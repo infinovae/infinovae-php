@@ -24,11 +24,12 @@ final class CertificateApi
      *
      * @param array{download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, array $query = [], array $options = []): void
+    public function get(string|int $id, array $query = [], array $options = []): \Infinovae\File
     {
-        $this->_client->call('intervention.certificate.get', 'GET', '/interventions/{id}/certificate', ['id' => $id], $query, null, $options, 16);
+        return $this->_client->call('intervention.certificate.get', 'GET', '/interventions/{id}/certificate', ['id' => $id], $query, null, $options, 16);
     }
 }

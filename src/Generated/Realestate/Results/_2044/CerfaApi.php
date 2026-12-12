@@ -24,11 +24,12 @@ final class CerfaApi
      *
      * @param array{entity?: string, year: int, owner: string, download?: bool} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(array $query, array $options = []): void
+    public function get(array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('realestate.results.2044.cerfa.get', 'GET', '/realestate/results/2044/cerfa', [], $query, null, $options, 16);
+        return $this->_client->call('realestate.results.2044.cerfa.get', 'GET', '/realestate/results/2044/cerfa', [], $query, null, $options, 16);
     }
 }

@@ -23,23 +23,25 @@ final class InventoryApi
      * `POST /itasset/inventory/{token}`
      *
      * @param RequestOptions $options
+     * @return string|\Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function create(string|int $token, array $options = []): void
+    public function create(string|int $token, array $options = []): mixed
     {
-        $this->_client->call('itasset.inventory.create', 'POST', '/itasset/inventory/{token}', ['token' => $token], [], null, $options, 0);
+        return $this->_client->call('itasset.inventory.create', 'POST', '/itasset/inventory/{token}', ['token' => $token], [], null, $options, 0);
     }
 
     /**
      * `GET /itasset/inventory/{token}`
      *
      * @param RequestOptions $options
+     * @return string|\Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $token, array $options = []): void
+    public function get(string|int $token, array $options = []): mixed
     {
-        $this->_client->call('itasset.inventory.get', 'GET', '/itasset/inventory/{token}', ['token' => $token], [], null, $options, 0);
+        return $this->_client->call('itasset.inventory.get', 'GET', '/itasset/inventory/{token}', ['token' => $token], [], null, $options, 0);
     }
 }

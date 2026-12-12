@@ -29,6 +29,7 @@ final class SupplierPaymentsApi
 
     /**
      * `POST /supplier-payments` · `supplierinvoice:pay`
+     * In minor units (`\Infinovae\Money`): `entityAmount` (amount, scale 2), `allocations[].amount` (amount, scale 2), `overpaid` (amount, scale 2), `credits[].amount` (amount, scale 2).
      *
      * @param array{
      *     kind?: 'paid'|'refund',

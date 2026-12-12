@@ -24,12 +24,13 @@ final class LettersApi
      *
      * @param array{lang?: string, download?: bool, to: string} $query
      * @param RequestOptions $options
+     * @return \Infinovae\File
      *
      * @throws \Infinovae\Exception\ExceptionInterface
      */
-    public function get(string|int $id, string|int $purpose, array $query, array $options = []): void
+    public function get(string|int $id, string|int $purpose, array $query, array $options = []): \Infinovae\File
     {
-        $this->_client->call('training.sessions.letters.get', 'GET', '/training/sessions/{id}/letters/{purpose}', ['id' => $id, 'purpose' => $purpose], $query, null, $options, 16);
+        return $this->_client->call('training.sessions.letters.get', 'GET', '/training/sessions/{id}/letters/{purpose}', ['id' => $id, 'purpose' => $purpose], $query, null, $options, 16);
     }
 
     /**
