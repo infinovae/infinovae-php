@@ -1,0 +1,14 @@
+# The hand-written layer at the strictest level; the generated code is
+# checked by phpstan-generated.neon.dist.
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+        - examples
+    excludePaths:
+        analyse:
+            - src/Generated
+            # Snippets for frameworks that are not installed here.
+            - examples/webhook-laravel.php
+            - examples/webhook-symfony.php

@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+# Generated from Infinovae's contract: collapsed in diffs, never edited by hand.
+/src/Generated/** linguist-generated=true
+
+# Left out of the Composer package (the dist archive).
+/.github export-ignore
+/bin export-ignore
+/examples export-ignore
+/tests export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/CONTRIBUTING.md export-ignore
+/phpstan.neon.dist export-ignore
+/phpstan-generated.neon.dist export-ignore
+/phpunit.xml.dist export-ignore

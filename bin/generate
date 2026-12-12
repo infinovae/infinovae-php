@@ -1,0 +1,938 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Generates `src/Generated/` from Infinovae's public contract.
+ *
+ *   php bin/generate [path/to/openapi.public.json [output directory]]
+ *   composer generate
+ *
+ * The contract path comes from the first argument, else `INFINOVAE_CONTRACT`,
+ * else `../infinovae/packages/contracts/openapi.public.json` (a checkout of
+ * Infinovae next to this repository).
+ *
+ * Output:
+ * - one class per namespace of the client: `Generated\InvoiceApi` for
+ *   `$client->invoice`, `Generated\Invoice\LinesApi` for `$client->invoice->lines`,
+ *   with a method per operation named after its `operationId`, and a pager
+ *   (`listAll`) beside each paged list;
+ * - `Generated\Schemas`: the contract's named schemas as array-shape type
+ *   aliases (`@psalm-type`, read by PHPStan, Psalm and the IDEs);
+ * - `Generated\Operations`: every operation (method, path, flags) and the
+ *   contract's version;
+ * - `Generated\Facade`: the client's namespaces (`$client->invoice`).
+ *
+ * Nothing in `src/Generated/` is ever edited by hand: change this script, or
+ * the contract, and generate again. Generation fails, rather than writing
+ * code that would not work, on a duplicate name, a name PHP cannot take, or
+ * a namespace that would shadow the client.
+ */
+
+declare(strict_types=1);
+
+ini_set('memory_limit', '2G');
+
+const F_JSON = 1;
+const F_MULTIPART = 2;
+const F_PAGED = 4;
+const F_NOT_A_LIST = 8;
+const F_QUERY = 16;
+const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+const NS = 'Infinovae\\Generated';
+const SCHEMAS = '\\Infinovae\\Generated\\Schemas';
+/** The property holding the client in every generated class. */
+const CLIENT_PROPERTY = '_client';
+const IDENTIFIER = '/^[A-Za-z][A-Za-z0-9]*$/';
+
+/**
+ * Names a namespace of the client can never take: the client's own members
+ * (methods and properties of `Infinovae\Client` and its parent).
+ */
+const RESERVED_TOP = [
+    'request', 'call', 'pages', 'getbaseurl', 'getratelimit', 'retryafterseconds', 'isodate', 'base', 'http',
+    'requestfactory', 'streamfactory', 'token', 'headers', 'onresponse', 'sleep', 'ratelimit', 'maxretries',
+    'maxretryafterseconds', 'namespaces', 'send', 'read', 'error', 'fillpath', 'querystring', 'jsonready',
+    'checkoptions', 'isjson', 'istimeout', 'uuid', 'defaulthttpclient',
+];
+
+/** Words that cannot be type alias names (PHPDoc types, PHP keywords). */
+const RESERVED_TYPES = [
+    'array', 'list', 'non-empty-array', 'non-empty-list', 'int', 'integer', 'float', 'double', 'string', 'bool',
+    'boolean', 'true', 'false', 'null', 'void', 'never', 'mixed', 'object', 'resource', 'callable', 'iterable',
+    'self', 'static', 'parent', 'scalar', 'numeric', 'key-of', 'value-of', 'class-string', 'positive-int',
+    'negative-int', 'non-empty-string', 'literal-string', 'array-key', 'number', 'empty', 'closure',
+    'requestoptions', 'uploadfile',
+];
+
+function fail(string $message): never
+{
+    fwrite(STDERR, "generate: {$message}\n");
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+$contractPath = $argv[1] ?? (getenv('INFINOVAE_CONTRACT') ?: $root . '/../infinovae/packages/contracts/openapi.public.json');
+$contractPath = realpath($contractPath) ?: $contractPath;
+if (!is_file($contractPath)) {
+    fail("no contract at {$contractPath}: pass its path, or set INFINOVAE_CONTRACT");
+}
+/** @var array<string, mixed> $document */
+$document = json_decode((string) file_get_contents($contractPath), true, 512, JSON_THROW_ON_ERROR);
+$version = (string) ($document['info']['version'] ?? '');
+if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+    fail("the contract's info.version \"{$version}\" is not a version number");
+}
+fwrite(STDOUT, "contract: {$contractPath} (version {$version})\n");
+
+/** @var array<string, array<string, mixed>> $schemas */
+$schemas = $document['components']['schemas'] ?? [];
+/** @var array<string, array<string, mixed>> $sharedParameters */
+$sharedParameters = $document['components']['parameters'] ?? [];
+
+// ---------------------------------------------------------------------------
+// Operations, by module (the first tag) and as a tree of namespaces.
+
+final class Op
+{
+    /** @param array<string, mixed> $operation */
+    public function __construct(
+        public string $id,
+        public string $method,
+        public string $path,
+        public array $operation,
+        public string $module,
+        public int $flags = 0,
+    ) {
+    }
+}
+
+final class Node
+{
+    public ?Op $op = null;
+    /** @var array<string, Node> */
+    public array $children = [];
+    /** The paged list a pager (`listAll`) walks. */
+    public ?Op $pager = null;
+}
+
+function resolveParameter(array $parameter, array $shared): array
+{
+    if (isset($parameter['$ref'])) {
+        $name = substr($parameter['$ref'], strlen('#/components/parameters/'));
+        if (!isset($shared[$name])) {
+            fail("unknown parameter {$parameter['$ref']}");
+        }
+        return $shared[$name];
+    }
+    return $parameter;
+}
+
+function pathParams(string $path): array
+{
+    preg_match_all('/\{([^}]+)\}/', $path, $matches);
+    return $matches[1];
+}
+
+function isPaged(array $operation): bool
+{
+    if (($operation['x-list'] ?? null) === false) {
+        return false;
+    }
+    $properties = $operation['responses']['200']['content']['application/json']['schema']['properties'] ?? null;
+    $meta = $properties['meta']['properties'] ?? null;
+    $queries = array_column(array_filter($operation['parameters'] ?? [], fn ($p) => ($p['in'] ?? '') === 'query'), 'name');
+    return ($properties['data']['type'] ?? null) === 'array'
+        && isset($meta['total'], $meta['page'], $meta['limit'])
+        && in_array('page', $queries, true);
+}
+
+/** @var array<string, list<Op>> $byModule */
+$byModule = [];
+$allIds = [];
+$routes = [];
+foreach ($document['paths'] as $path => $item) {
+    foreach (METHODS as $method) {
+        if (!isset($item[$method])) {
+            continue;
+        }
+        $operation = $item[$method];
+        $operation['parameters'] = array_map(fn ($p) => resolveParameter($p, $sharedParameters), $operation['parameters'] ?? []);
+        $where = strtoupper($method) . " {$path}";
+        $module = $operation['tags'][0] ?? fail("{$where}: no tag");
+        $id = $operation['operationId'] ?? fail("{$where}: no operationId");
+        if (isset($allIds[$id])) {
+            fail("duplicate operationId {$id}");
+        }
+        $allIds[$id] = true;
+        $op = new Op($id, $method, $path, $operation, $module);
+        $content = $operation['requestBody']['content'] ?? [];
+        if (isset($content['application/json'])) {
+            $op->flags |= F_JSON;
+        } elseif (isset($content['multipart/form-data'])) {
+            $op->flags |= F_MULTIPART;
+        } elseif ($content) {
+            fail("{$id}: a body of type " . implode(', ', array_keys($content)) . ' is not supported');
+        }
+        if (isPaged($operation)) {
+            $op->flags |= F_PAGED;
+        }
+        if (($operation['x-list'] ?? null) === false) {
+            $op->flags |= F_NOT_A_LIST;
+        }
+        foreach ($operation['parameters'] as $parameter) {
+            if (($parameter['in'] ?? '') === 'query') {
+                $op->flags |= F_QUERY;
+            }
+        }
+        foreach (pathParams($path) as $name) {
+            if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
+                fail("{$id}: path parameter \"{$name}\" is not a PHP variable name");
+            }
+        }
+        $byModule[$module][] = $op;
+    }
+}
+ksort($byModule);
+
+/**
+ * A segment of an operationId as a PHP name: as it is, or with `_` before
+ * it when it starts with a digit (`realestate.results.2044.get` is
+ * `$client->realestate->results->_2044->get()`).
+ */
+function phpName(string $segment, string $id): string
+{
+    if (preg_match(IDENTIFIER, $segment)) {
+        return $segment;
+    }
+    if (preg_match('/^[0-9][A-Za-z0-9]*$/', $segment)) {
+        return "_{$segment}";
+    }
+    fail("{$id}: \"{$segment}\" is not a name PHP can take (letters and digits)");
+}
+
+/** @var array<string, array{module: string, node: Node}> $tops */
+$tops = [];
+foreach ($byModule as $module => $ops) {
+    foreach ($ops as $op) {
+        $segments = explode('.', $op->id);
+        $top = array_shift($segments);
+        if (!preg_match(IDENTIFIER, $top)) {
+            fail("{$op->id}: \"{$top}\" is not a name PHP can take (letters and digits, a letter first)");
+        }
+        $segments = array_map(fn (string $segment) => phpName($segment, $op->id), $segments);
+        if (in_array(strtolower($top), RESERVED_TOP, true)) {
+            fail("{$op->id}: \"{$top}\" cannot be a namespace of the client: the client has a member of that name");
+        }
+        if (!$segments) {
+            fail("{$op->id}: an operation needs a verb after its module");
+        }
+        if (!isset($tops[$top])) {
+            $tops[$top] = ['module' => $module, 'node' => new Node()];
+        } elseif ($tops[$top]['module'] !== $module) {
+            fail("{$op->id}: namespace \"{$top}\" spans modules {$tops[$top]['module']} and {$module}");
+        }
+        $node = $tops[$top]['node'];
+        foreach ($segments as $segment) {
+            $node = $node->children[$segment] ??= new Node();
+        }
+        if ($node->op) {
+            fail("duplicate operationId {$op->id}");
+        }
+        $node->op = $op;
+    }
+}
+ksort($tops);
+
+// Pagers: `<name>All` beside every paged list.
+function addPagers(Node $parent, string $where): void
+{
+    foreach ($parent->children as $name => $child) {
+        addPagers($child, "{$where}.{$name}");
+        if ($child->op && ($child->op->flags & F_PAGED)) {
+            $pagerName = "{$name}All";
+            if (isset($parent->children[$pagerName])) {
+                fail("{$child->op->id}: its pager \"{$pagerName}\" collides with another name");
+            }
+            $pager = new Node();
+            $pager->pager = $child->op;
+            $parent->children[$pagerName] = $pager;
+        }
+    }
+    ksort($parent->children, SORT_STRING);
+}
+foreach ($tops as $top => $entry) {
+    addPagers($entry['node'], $top);
+}
+
+// ---------------------------------------------------------------------------
+// Types: JSON schemas as PHPDoc array shapes.
+
+/** What a class uses: the aliases it must import. */
+final class Context
+{
+    /** @var array<string, true> */
+    public array $aliases = [];
+    public bool $inSchemas = false;
+}
+
+/** Edges of the alias graph that would make a cycle: written `array<string, mixed>`. */
+$cyclic = [];
+
+function quoteKey(string $key): string
+{
+    if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key)) {
+        return $key;
+    }
+    return "'" . str_replace(['\\', "'"], ['\\\\', "\\'"], $key) . "'";
+}
+
+function literal(mixed $value): string
+{
+    return match (true) {
+        $value === null => 'null',
+        is_bool($value) => $value ? 'true' : 'false',
+        is_int($value) => (string) $value,
+        is_float($value) => 'float',
+        is_string($value) => "'" . str_replace(['\\', "'"], ['\\\\', "\\'"], $value) . "'",
+        default => 'mixed',
+    };
+}
+
+function union(array $types): string
+{
+    $flat = [];
+    foreach ($types as $type) {
+        $flat[$type] = true;
+    }
+    if (isset($flat['mixed'])) {
+        return 'mixed';
+    }
+    // `null` last, as PHP writes it.
+    if (isset($flat['null'])) {
+        unset($flat['null']);
+        $flat['null'] = true;
+    }
+    return implode('|', array_keys($flat));
+}
+
+function refName(string $ref): string
+{
+    if (!str_starts_with($ref, '#/components/schemas/')) {
+        fail("unsupported \$ref {$ref}");
+    }
+    return substr($ref, strlen('#/components/schemas/'));
+}
+
+/**
+ * The PHPDoc type of a schema. `$from` is the alias being written, for
+ * the cycles; `$multiline` writes an object's keys one per line.
+ */
+function phpType(mixed $schema, Context $ctx, ?string $from = null, string $indent = '', bool $multiline = false, bool $upload = false): string
+{
+    global $schemas, $cyclic;
+    if (!is_array($schema) || $schema === []) {
+        return 'mixed';
+    }
+    $nullable = ($schema['nullable'] ?? false) === true;
+    $wrap = fn (string $type) => $nullable ? union([...splitTopLevel([$type]), 'null']) : $type;
+
+    if (isset($schema['$ref'])) {
+        $name = refName($schema['$ref']);
+        if (!isset($schemas[$name])) {
+            fail("unknown schema {$schema['$ref']}");
+        }
+        if ($from !== null && isset($cyclic["{$from}>{$name}"])) {
+            return $wrap('array<string, mixed>');
+        }
+        if (!$ctx->inSchemas) {
+            $ctx->aliases[$name] = true;
+        }
+        return $wrap($name);
+    }
+    if (isset($schema['enum']) && is_array($schema['enum'])) {
+        $types = array_map('literal', $schema['enum']);
+        if ($nullable) {
+            $types[] = 'null';
+        }
+        return union($types);
+    }
+    foreach (['anyOf', 'oneOf'] as $keyword) {
+        if (isset($schema[$keyword])) {
+            $types = [];
+            foreach ($schema[$keyword] as $member) {
+                $types[] = phpType($member, $ctx, $from, $indent, false, $upload);
+            }
+            return $wrap(union(splitTopLevel($types)));
+        }
+    }
+    if (isset($schema['allOf'])) {
+        $merged = ['type' => 'object', 'properties' => [], 'required' => []];
+        foreach ($schema['allOf'] as $member) {
+            if (isset($member['$ref'])) {
+                $member = $schemas[refName($member['$ref'])] ?? [];
+            }
+            if (($member['type'] ?? 'object') !== 'object' || isset($member['allOf']) || isset($member['anyOf']) || isset($member['oneOf'])) {
+                return $wrap('array<string, mixed>');
+            }
+            $merged['properties'] += $member['properties'] ?? [];
+            $merged['required'] = [...$merged['required'], ...($member['required'] ?? [])];
+        }
+        return $wrap(phpType($merged, $ctx, $from, $indent, $multiline, $upload));
+    }
+    $type = $schema['type'] ?? null;
+    switch ($type) {
+        case 'string':
+            if (($schema['format'] ?? '') === 'binary') {
+                if ($upload && !$ctx->inSchemas) {
+                    $ctx->aliases['UploadFile'] = true;
+                }
+                return $wrap($upload ? 'UploadFile' : 'string');
+            }
+            return $wrap('string');
+        case 'integer':
+            return $wrap('int');
+        case 'number':
+            return $wrap('int|float');
+        case 'boolean':
+            return $wrap('bool');
+        case 'array':
+            return $wrap('list<' . phpType($schema['items'] ?? [], $ctx, $from, $indent, false, $upload) . '>');
+        case 'object':
+        case null:
+            $properties = $schema['properties'] ?? null;
+            if (is_array($properties) && $properties !== []) {
+                $required = array_flip($schema['required'] ?? []);
+                $entries = [];
+                foreach ($properties as $key => $property) {
+                    $entries[] = quoteKey((string) $key) . (isset($required[$key]) ? '' : '?') . ': '
+                        . phpType($property, $ctx, $from, $indent . '    ', false, $upload);
+                }
+                $single = 'array{' . implode(', ', $entries) . '}';
+                if ($multiline && strlen($single) > 100) {
+                    $inner = $indent . '    ';
+                    return $wrap("array{\n" . implode('', array_map(fn ($e) => "{$inner}{$e},\n", $entries)) . "{$indent}}");
+                }
+                return $wrap($single);
+            }
+            if ($type === null && !isset($schema['additionalProperties'])) {
+                return $wrap('mixed');
+            }
+            $additional = $schema['additionalProperties'] ?? true;
+            if ($additional === false) {
+                return $wrap(is_array($properties) ? 'array{}' : 'array<string, mixed>');
+            }
+            if (is_array($additional) && $additional !== []) {
+                return $wrap('array<string, ' . phpType($additional, $ctx, $from, $indent, false, $upload) . '>');
+            }
+            return $wrap('array<string, mixed>');
+        default:
+            return $wrap('mixed');
+    }
+}
+
+/**
+ * The members of a union, from types that may themselves be unions written
+ * with `|` at the top level (not inside `array{…}` or `list<…>`).
+ */
+function splitTopLevel(array $types): array
+{
+    $out = [];
+    foreach ($types as $type) {
+        $depth = 0;
+        $start = 0;
+        $length = strlen($type);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $type[$i];
+            if ($char === '{' || $char === '<' || $char === '(') {
+                $depth++;
+            } elseif ($char === '}' || $char === '>' || $char === ')') {
+                $depth--;
+            } elseif ($char === "'") {
+                // Skip a quoted literal.
+                for ($i++; $i < $length && $type[$i] !== "'"; $i++) {
+                    if ($type[$i] === '\\') {
+                        $i++;
+                    }
+                }
+            } elseif ($char === '|' && $depth === 0) {
+                $out[] = substr($type, $start, $i - $start);
+                $start = $i + 1;
+            }
+        }
+        $out[] = substr($type, $start);
+    }
+    return $out;
+}
+
+// The alias graph's cycles: an edge back to an alias being expanded is cut.
+function refsOf(mixed $node, array &$found): void
+{
+    if (!is_array($node)) {
+        return;
+    }
+    if (isset($node['$ref']) && is_string($node['$ref'])) {
+        $found[refName($node['$ref'])] = true;
+    }
+    foreach ($node as $value) {
+        refsOf($value, $found);
+    }
+}
+$edges = [];
+foreach ($schemas as $name => $schema) {
+    $found = [];
+    refsOf($schema, $found);
+    $edges[$name] = array_keys($found);
+    sort($edges[$name]);
+}
+$state = [];
+$visit = function (string $name) use (&$visit, &$state, &$cyclic, $edges): void {
+    $state[$name] = 1;
+    foreach ($edges[$name] ?? [] as $next) {
+        if (($state[$next] ?? 0) === 1) {
+            $cyclic["{$name}>{$next}"] = true;
+        } elseif (($state[$next] ?? 0) === 0) {
+            $visit($next);
+        }
+    }
+    $state[$name] = 2;
+};
+$names = array_keys($schemas);
+sort($names, SORT_STRING);
+foreach ($names as $name) {
+    if (($state[$name] ?? 0) === 0) {
+        $visit($name);
+    }
+}
+
+/** The fields of a body holding amounts or quantities, with their scale. */
+function scaledFields(mixed $schema, string $path, array &$found, array $seen = []): void
+{
+    global $schemas;
+    if (!is_array($schema)) {
+        return;
+    }
+    if (isset($schema['$ref'])) {
+        $name = refName($schema['$ref']);
+        if (isset($seen[$name])) {
+            return;
+        }
+        $seen[$name] = true;
+        $schema = $schemas[$name] ?? [];
+    }
+    foreach (['x-money' => 'amount', 'x-quantity' => 'quantity'] as $marker => $what) {
+        if (isset($schema[$marker]['scale'])) {
+            $found[] = "`{$path}` ({$what}, scale {$schema[$marker]['scale']})";
+        }
+    }
+    foreach ($schema['properties'] ?? [] as $key => $property) {
+        scaledFields($property, $path === '' ? (string) $key : "{$path}.{$key}", $found, $seen);
+    }
+    if (isset($schema['items'])) {
+        scaledFields($schema['items'], "{$path}[]", $found, $seen);
+    }
+    foreach (['anyOf', 'oneOf', 'allOf'] as $keyword) {
+        foreach ($schema[$keyword] ?? [] as $member) {
+            scaledFields($member, $path, $found, $seen);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Classes.
+
+const HEADER = "<?php\n\ndeclare(strict_types=1);\n\n// Generated by bin/generate from Infinovae's public contract %s.\n// Never edit by hand: generate again.\n\n";
+
+function pascal(string $name): string
+{
+    return ucfirst($name);
+}
+
+/** @return array{0: string, 1: string} The namespace and short name of a node's class. */
+function classOf(array $trail): array
+{
+    $top = array_shift($trail);
+    if (!$trail) {
+        return [NS, pascal($top) . 'Api'];
+    }
+    $last = array_pop($trail);
+    $namespace = NS . '\\' . pascal($top) . ($trail ? '\\' . implode('\\', array_map('pascal', $trail)) : '');
+    return [$namespace, pascal($last) . 'Api'];
+}
+
+function docText(string $text): string
+{
+    return str_replace('*/', '*\\/', $text);
+}
+
+/** A PHPDoc block from lines, at an indent. */
+function docBlock(array $lines, string $indent): string
+{
+    $out = "{$indent}/**\n";
+    foreach ($lines as $line) {
+        foreach (explode("\n", $line) as $one) {
+            $out .= rtrim("{$indent} * " . docText($one)) . "\n";
+        }
+    }
+    return $out . "{$indent} */\n";
+}
+
+function variableName(string $name, array &$taken): string
+{
+    $safe = $name === 'this' ? 'this_' : $name;
+    while (isset($taken[$safe])) {
+        $safe .= '_';
+    }
+    $taken[$safe] = true;
+    return $safe;
+}
+
+/** What one operation's method (or pager) looks like. */
+function method(Op $op, string $name, Context $ctx, bool $pager): string
+{
+    $operation = $op->operation;
+    $taken = ['body' => true, 'query' => true, 'options' => true];
+    $params = [];
+    $docParams = [];
+    $pathArgs = [];
+    foreach (pathParams($op->path) as $parameter) {
+        $variable = variableName($parameter, $taken);
+        $params[] = "string|int \${$variable}";
+        $pathArgs[] = var_export($parameter, true) . " => \${$variable}";
+    }
+    $queryParams = array_values(array_filter($operation['parameters'] ?? [], fn ($p) => ($p['in'] ?? '') === 'query'));
+    if ($pager) {
+        $queryParams = array_values(array_filter($queryParams, fn ($p) => $p['name'] !== 'page'));
+    }
+    $queryRequired = (bool) array_filter($queryParams, fn ($p) => ($p['required'] ?? false) === true);
+    $queryShape = null;
+    if ($queryParams) {
+        $queryShape = ['type' => 'object', 'properties' => [], 'required' => []];
+        foreach ($queryParams as $parameter) {
+            $queryShape['properties'][$parameter['name']] = $parameter['schema'] ?? [];
+            if ($parameter['required'] ?? false) {
+                $queryShape['required'][] = $parameter['name'];
+            }
+        }
+    }
+    $hasBody = !$pager && ($op->flags & (F_JSON | F_MULTIPART)) !== 0;
+    $queryType = $queryShape ? phpType($queryShape, $ctx, null, '', true) : null;
+    if ($hasBody) {
+        $mediaType = $op->flags & F_JSON ? 'application/json' : 'multipart/form-data';
+        $schema = $operation['requestBody']['content'][$mediaType]['schema'] ?? [];
+        $bodyType = phpType($schema, $ctx, null, '', true, ($op->flags & F_MULTIPART) !== 0);
+        $nativeBody = str_starts_with($bodyType, 'array') || preg_match('/^[A-Z]\w*$/', $bodyType) ? 'array' : 'mixed';
+        $params[] = "{$nativeBody} \$body";
+        $docParams[] = "@param {$bodyType} \$body";
+        if ($queryType) {
+            $optionsType = "array{\n    query" . ($queryRequired ? '' : '?') . ': ' . str_replace("\n", "\n    ", $queryType)
+                . ",\n    idempotencyKey?: string|false,\n    headers?: array<string, string>,\n    maxRetries?: int,\n}";
+            $params[] = 'array $options' . ($queryRequired ? '' : ' = []');
+            $docParams[] = "@param {$optionsType} \$options";
+        } else {
+            $params[] = 'array $options = []';
+            $docParams[] = '@param RequestOptions $options';
+        }
+        $queryArg = 'null';
+        $bodyArg = '$body';
+    } else {
+        if ($queryType) {
+            $params[] = 'array $query' . ($queryRequired ? '' : ' = []');
+            $docParams[] = "@param {$queryType} \$query";
+            $queryArg = '$query';
+        } else {
+            $queryArg = '[]';
+        }
+        $params[] = 'array $options = []';
+        $docParams[] = '@param RequestOptions $options';
+        $bodyArg = 'null';
+    }
+    $ctx->aliases['RequestOptions'] = true;
+
+    // What it answers.
+    $results = [];
+    $native = [];
+    foreach ($operation['responses'] ?? [] as $status => $response) {
+        if (!preg_match('/^2\d\d$/', (string) $status)) {
+            continue;
+        }
+        $content = $response['content'] ?? [];
+        if (!$content) {
+            $results[] = 'null';
+            $native['null'] = true;
+            continue;
+        }
+        foreach ($content as $mediaType => $media) {
+            if (!preg_match('/json/', $mediaType)) {
+                $results[] = '\\Infinovae\\File';
+                $native['\\Infinovae\\File'] = true;
+                continue;
+            }
+            $type = phpType($media['schema'] ?? [], $ctx, null, '', true);
+            $results[] = $type;
+            $isArray = str_starts_with($type, 'array') || str_starts_with($type, 'list<')
+                || (preg_match('/^[A-Z]\w*$/', $type) && ($GLOBALS['schemas'][$type]['type'] ?? '') === 'object');
+            $native[$isArray ? 'array' : 'mixed'] = true;
+        }
+    }
+    $lines = [];
+    if (!empty($operation['summary'])) {
+        $lines[] = $operation['summary'];
+    }
+    if (!empty($operation['description'])) {
+        $lines[] = $operation['description'];
+    }
+    $permission = $operation['x-permission'] ?? [];
+    $route = '`' . strtoupper($op->method) . " {$op->path}`" . ($permission ? ' · ' . implode(', ', array_map(fn ($p) => "`{$p}`", $permission)) : '');
+    if ($pager) {
+        $lines = ["Every item of {$route}, page after page, fetched as you iterate."];
+    } else {
+        $lines[] = $route;
+        if ($op->flags & F_NOT_A_LIST) {
+            $lines[] = 'Not a paged list: answered whole.';
+        }
+        if ($hasBody) {
+            $found = [];
+            $mediaType = $op->flags & F_JSON ? 'application/json' : 'multipart/form-data';
+            scaledFields($operation['requestBody']['content'][$mediaType]['schema'] ?? [], '', $found);
+            if ($found) {
+                $lines[] = 'In minor units (`\\Infinovae\\Money`): ' . implode(', ', array_unique($found)) . '.';
+            }
+        }
+    }
+    $lines[] = '';
+    array_push($lines, ...$docParams);
+    if ($pager) {
+        $data = $operation['responses']['200']['content']['application/json']['schema']['properties']['data']['items'] ?? [];
+        $item = phpType($data, $ctx, null, '', true);
+        $lines[] = "@return \\Infinovae\\Pager<{$item}>";
+        $nativeReturn = '\\Infinovae\\Pager';
+        $body = "return \$this->" . CLIENT_PROPERTY . '->pages(' . var_export($op->id, true) . ', '
+            . var_export(strtoupper($op->method), true) . ', ' . var_export($op->path, true) . ', [' . implode(', ', $pathArgs)
+            . "], {$queryArg}, \$options, {$op->flags});";
+    } else {
+        $result = union($results ?: ['mixed']);
+        if (array_keys($native) === ['null']) {
+            $nativeReturn = 'void';
+            $call = '';
+        } else {
+            $nativeTypes = array_keys($native);
+            if (in_array('mixed', $nativeTypes, true)) {
+                $nativeReturn = 'mixed';
+            } else {
+                $nullable = in_array('null', $nativeTypes, true);
+                $nativeTypes = array_values(array_filter($nativeTypes, fn ($t) => $t !== 'null'));
+                $nativeReturn = implode('|', $nativeTypes);
+                if ($nullable) {
+                    $nativeReturn = count($nativeTypes) === 1 ? "?{$nativeReturn}" : "{$nativeReturn}|null";
+                }
+            }
+            $call = 'return ';
+            $lines[] = "@return {$result}";
+        }
+        $body = $call . "\$this->" . CLIENT_PROPERTY . '->call(' . var_export($op->id, true) . ', '
+            . var_export(strtoupper($op->method), true) . ', ' . var_export($op->path, true) . ', [' . implode(', ', $pathArgs)
+            . "], {$queryArg}, {$bodyArg}, \$options, {$op->flags});";
+    }
+    $lines[] = '';
+    $lines[] = '@throws \\Infinovae\\Exception\\ExceptionInterface';
+    if (!$pager && ($operation['deprecated'] ?? false)) {
+        $lines[] = '@deprecated Announced for removal: see the release notes.';
+    }
+    return docBlock($lines, '    ')
+        . "    public function {$name}(" . implode(', ', $params) . "): {$nativeReturn}\n    {\n        {$body}\n    }\n";
+}
+
+$out = $argv[2] ?? $root . '/src/Generated';
+/** Removes a generated directory, refusing anything else. */
+function removeTree(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+    $entries = array_diff(scandir($dir) ?: [], ['.', '..']);
+    $facade = "{$dir}/Facade.php";
+    if ($entries && !(is_file($facade) && str_contains((string) file_get_contents($facade), 'Generated by bin/generate'))) {
+        fail("{$dir} is not empty and holds no generated code: refusing to empty it");
+    }
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
+    rmdir($dir);
+}
+removeTree($out);
+mkdir($out, 0777, true);
+
+$header = sprintf(HEADER, $version);
+$files = 0;
+$bytes = 0;
+$classNames = [];
+$write = function (string $namespace, string $class, string $code) use ($out, &$files, &$bytes, &$classNames): void {
+    $fqcn = "{$namespace}\\{$class}";
+    $key = strtolower($fqcn);
+    if (isset($classNames[$key])) {
+        fail("two classes named {$fqcn} (PHP class names ignore case)");
+    }
+    $classNames[$key] = true;
+    $relative = str_replace('\\', '/', substr($fqcn, strlen(NS) + 1)) . '.php';
+    $path = "{$out}/{$relative}";
+    if (!is_dir(dirname($path))) {
+        mkdir(dirname($path), 0777, true);
+    }
+    file_put_contents($path, $code);
+    $files++;
+    $bytes += strlen($code);
+};
+
+/** Writes a node's class, then its children's. */
+function emitNode(Node $node, array $trail, string $module, callable $write, string $header): void
+{
+    [$namespace, $class] = classOf($trail);
+    $ctx = new Context();
+    $properties = [];
+    $constructs = [];
+    $methods = [];
+    $methodNames = [];
+    foreach ($node->children as $name => $child) {
+        if ($name === CLIENT_PROPERTY || str_starts_with($name, '__')) {
+            fail(implode('.', $trail) . ".{$name}: the name is reserved");
+        }
+        $isNamespace = !$child->pager && $child->children;
+        $isMethod = $child->pager || $child->op;
+        if ($isMethod) {
+            $lower = strtolower($name);
+            if (isset($methodNames[$lower])) {
+                fail(implode('.', $trail) . ".{$name}: two methods differ only by case");
+            }
+            $methodNames[$lower] = true;
+            $methods[] = $child->pager
+                ? method($child->pager, $name, $ctx, true)
+                : method($child->op, $name, $ctx, false);
+        }
+        if ($isNamespace) {
+            [$childNamespace, $childClass] = classOf([...$trail, $name]);
+            $type = "\\{$childNamespace}\\{$childClass}";
+            $where = implode('.', [...$trail, $name]);
+            $properties[] = "    /** `{$where}`" . ($child->op ? ': also an operation, `$client->' . str_replace('.', '->', $where) . '(…)`' : '') . " */\n"
+                . "    public readonly {$type} \${$name};\n";
+            $constructs[] = "        \$this->{$name} = new {$type}(\$" . CLIENT_PROPERTY . ");\n";
+            emitNode($child, [...$trail, $name], $module, $write, $header);
+        }
+    }
+    $where = implode('.', $trail);
+    $doc = ["`\$client->" . str_replace('.', '->', $where) . "`: operations of the `{$module}` module."];
+    $imports = array_keys($ctx->aliases);
+    sort($imports, SORT_STRING);
+    if ($imports) {
+        $doc[] = '';
+        foreach ($imports as $alias) {
+            $doc[] = "@psalm-import-type {$alias} from " . SCHEMAS;
+        }
+    }
+    $code = $header . "namespace {$namespace};\n\n" . docBlock($doc, '') . "final class {$class}\n{\n";
+    if ($properties) {
+        $code .= implode("\n", $properties) . "\n";
+    }
+    $code .= "    /** @internal Built by the client: `\$client->" . str_replace('.', '->', $where) . "`. */\n"
+        . '    public function __construct(private readonly \\Infinovae\\Client $' . CLIENT_PROPERTY . ")\n    {\n"
+        . implode('', $constructs) . "    }\n";
+    foreach ($methods as $method) {
+        $code .= "\n" . $method;
+    }
+    $code .= "}\n";
+    $write($namespace, $class, $code);
+}
+
+foreach ($tops as $top => $entry) {
+    emitNode($entry['node'], [$top], $entry['module'], $write, $header);
+}
+
+// Schemas: the named schemas as type aliases.
+$aliasLines = [
+    'The contract\'s named schemas, as array shapes: imported by the generated',
+    'classes with `@psalm-import-type` (read by PHPStan, Psalm and the IDEs).',
+    '',
+    '@psalm-type RequestOptions = array{',
+    '    idempotencyKey?: string|false,',
+    '    headers?: array<string, string>,',
+    '    maxRetries?: int,',
+    '}',
+    '@psalm-type UploadFile = \\Infinovae\\Upload|\\SplFileInfo|\\Psr\\Http\\Message\\StreamInterface|resource',
+];
+$generatedShort = [];
+foreach (array_keys($classNames) as $fqcn) {
+    $generatedShort[substr($fqcn, strrpos($fqcn, '\\') + 1)] = true;
+}
+foreach ($names as $name) {
+    if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
+        fail("schema \"{$name}\" cannot be a type alias name");
+    }
+    if (in_array(strtolower($name), RESERVED_TYPES, true) || isset($generatedShort[strtolower($name)]) || in_array(strtolower($name), ['schemas', 'operations', 'facade'], true)) {
+        fail("schema \"{$name}\" would collide with a type or a generated class");
+    }
+    $ctx = new Context();
+    $ctx->inSchemas = true;
+    $aliasLines[] = "@psalm-type {$name} = " . phpType($schemas[$name], $ctx, $name, '', true);
+}
+$code = $header . 'namespace ' . NS . ";\n\n" . docBlock($aliasLines, '')
+    . "final class Schemas\n{\n    private function __construct()\n    {\n    }\n}\n";
+$write(NS, 'Schemas', $code);
+
+// Operations: every operation, and the contract's version.
+$operationsCode = $header . 'namespace ' . NS . ";\n\n"
+    . docBlock(['Every operation of the contract: for the tests and tools, never loaded by the client.', '', '@internal'], '')
+    . "final class Operations\n{\n"
+    . "    public const F_JSON = 1;\n    public const F_MULTIPART = 2;\n    public const F_PAGED = 4;\n    public const F_NOT_A_LIST = 8;\n    public const F_QUERY = 16;\n\n"
+    . "    /** operationId => [method, path, flags], by operationId. */\n    public const ALL = [\n";
+$every = [];
+foreach ($byModule as $ops) {
+    foreach ($ops as $op) {
+        $every[$op->id] = $op;
+    }
+}
+ksort($every, SORT_STRING);
+foreach ($every as $id => $op) {
+    $route = strtoupper($op->method) . ' ' . $op->path;
+    if (isset($routes[$route])) {
+        fail("{$id}: route {$route} is also {$routes[$route]}");
+    }
+    $routes[$route] = $id;
+    $operationsCode .= '        ' . var_export($id, true) . ' => [' . var_export(strtoupper($op->method), true) . ', ' . var_export($op->path, true) . ", {$op->flags}],\n";
+}
+$operationsCode .= "    ];\n}\n";
+$write(NS, 'Operations', $operationsCode);
+
+// Facade: the client's namespaces, built on first use.
+$facadeDoc = ['The client\'s namespaces: `$client->invoice`, `$client->thirdparty`…', ''];
+foreach ($tops as $top => $entry) {
+    [$namespace, $class] = classOf([$top]);
+    $facadeDoc[] = "@property-read \\{$namespace}\\{$class} \${$top} The `{$entry['module']}` module.";
+}
+$facadeCode = $header . 'namespace ' . NS . ";\n\n" . docBlock($facadeDoc, '')
+    . "abstract class Facade\n{\n"
+    . "    /** The version of Infinovae whose public contract this was generated from. */\n"
+    . '    public const CONTRACT_VERSION = ' . var_export($version, true) . ";\n\n"
+    . "    /** Each namespace of the client => its class. */\n    public const NAMESPACES = [\n"
+    . implode('', array_map(fn ($top) => '        ' . var_export($top, true) . ' => \\' . implode('\\', classOf([$top])) . "::class,\n", array_keys($tops)))
+    . "    ];\n\n"
+    . "    /** @var array<string, object> */\n    private array \$namespaces = [];\n\n"
+    . "    /** @internal */\n    public function __get(string \$name): object\n    {\n"
+    . "        if (!isset(self::NAMESPACES[\$name])) {\n"
+    . "            throw new \\Infinovae\\Exception\\InvalidArgumentException(\"Infinovae: the client has no namespace \\\"{\$name}\\\"\");\n        }\n"
+    . "        if (!isset(\$this->namespaces[\$name])) {\n"
+    . "            \$class = self::NAMESPACES[\$name];\n"
+    . "            assert(\$this instanceof \\Infinovae\\Client);\n"
+    . "            \$this->namespaces[\$name] = new \$class(\$this);\n        }\n"
+    . "        return \$this->namespaces[\$name];\n    }\n\n"
+    . "    /** @internal */\n    public function __isset(string \$name): bool\n    {\n"
+    . "        return isset(self::NAMESPACES[\$name]);\n    }\n}\n";
+$write(NS, 'Facade', $facadeCode);
+
+$operations = count($every);
+fwrite(STDOUT, sprintf(
+    "written: %d modules, %d operations, %d namespaces; %d files, %.2f MB\n",
+    count($byModule),
+    $operations,
+    count($tops),
+    $files,
+    $bytes / 1e6,
+));

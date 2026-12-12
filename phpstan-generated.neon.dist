@@ -1,0 +1,7 @@
+# The generated code: every method's array shapes and type aliases resolve.
+parameters:
+    level: 8
+    paths:
+        - src/Generated
+    parallel:
+        maximumNumberOfProcesses: 4
