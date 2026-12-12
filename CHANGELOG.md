@@ -1,0 +1,26 @@
+# Changelog
+
+The version of this library is the version of Infinovae whose public
+contract it was generated from.
+
+## 0.49.0
+
+First release, generated from Infinovae 0.49.0's public contract.
+
+- Every public operation (4,275 in 126 modules) as a method named after its
+  `operationId`: `$client->invoice->validate($id, $body)`, with PHPDoc array
+  shapes for bodies, queries and answers (PHPStan, Psalm, IDEs).
+- PSR-18 transport: Guzzle, Symfony HttpClient or any client found by
+  php-http/discovery.
+- Retries on 429 (honouring `Retry-After`), 503 and network failures, for
+  requests that may be sent twice; an `Idempotency-Key` on every POST.
+- `InfinovaeException` from `application/problem+json`, thrown as the
+  subclass of its status (`NotFoundException`, `ConflictException`,
+  `ValidationException`…), with `isNotFound()`, `isConflict()`,
+  `isValidation()`, `isRateLimited()`.
+- The token's rate from `X-RateLimit-*` (`$client->getRateLimit()`).
+- Pagers beside paged lists: `foreach ($client->invoice->listAll() as $invoice)`.
+- Files: downloads as `File` (file name from `Content-Disposition`),
+  uploads from a path, a string, a stream or a PSR-7 stream (`Upload`).
+- `Money`, `toMinor()`, `fromMinor()`: amounts in minor units, never floats.
+- `Webhook::verify()` and `Webhook::sign()`.
