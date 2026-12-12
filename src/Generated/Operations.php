@@ -313,6 +313,7 @@ final class Operations
         'bank.accounts.statements.list' => ['GET', '/bank-accounts/{id}/statements', 20],
         'bank.accounts.stats.balances.list' => ['GET', '/bank-accounts/stats/balances', 16],
         'bank.accounts.update' => ['PATCH', '/bank-accounts/{id}', 1],
+        'bank.cards.accountingProposal.get' => ['GET', '/bank-cards/accounting-proposal', 16],
         'bank.cards.create' => ['POST', '/bank-cards', 1],
         'bank.cards.cycles.get' => ['GET', '/bank-cards/{id}/cycles', 0],
         'bank.cards.delete' => ['DELETE', '/bank-cards/{id}', 0],

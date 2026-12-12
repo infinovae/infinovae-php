@@ -7,7 +7,7 @@ contract it was generated from.
 
 First release, generated from Infinovae 0.49.0's public contract.
 
-- Every public operation (4,275 in 126 modules) as a method named after its
+- Every public operation (more than 4,000 in over 120 modules) as a method named after its
   `operationId`: `$client->invoice->validate($id, $body)`, with PHPDoc array
   shapes for bodies, queries and answers (PHPStan, Psalm, IDEs).
 - PSR-18 transport: Guzzle, Symfony HttpClient or any client found by

@@ -196,6 +196,7 @@ final class TaxesApi
      *     amount: int,
      *     method?: string,
      *     bankAccount?: string,
+     *     card?: string,
      *     reference?: string,
      *     note?: string,
      * } $body

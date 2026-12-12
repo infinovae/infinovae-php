@@ -3,8 +3,8 @@
 The PHP client for the [Infinovae](https://www.infinovae.com) REST API.
 
 - **Every public operation, as a method**: `$client->invoice->list()`,
-  `$client->invoice->validate($id, $body)`, `$client->thirdparty->customers->create($body)`: 4,275
-  operations in 126 modules, named after the API's `operationId`s, with their parameters, bodies and
+  `$client->invoice->validate($id, $body)`, `$client->thirdparty->customers->create($body)`: more than
+  4,000 operations in over 120 modules, named after the API's `operationId`s, with their parameters, bodies and
   answers described as PHPDoc array shapes from Infinovae's public OpenAPI contract, for PHPStan,
   Psalm and your IDE.
 - **The tedious parts handled**: retries on `429` and `503` (honouring `Retry-After`), an

@@ -15,6 +15,9 @@ namespace Infinovae\Generated\Bank;
  */
 final class CardsApi
 {
+    /** `bank.cards.accountingProposal` */
+    public readonly \Infinovae\Generated\Bank\Cards\AccountingProposalApi $accountingProposal;
+
     /** `bank.cards.cycles` */
     public readonly \Infinovae\Generated\Bank\Cards\CyclesApi $cycles;
 
@@ -27,6 +30,7 @@ final class CardsApi
     /** @internal Built by the client: `$client->bank->cards`. */
     public function __construct(private readonly \Infinovae\Client $_client)
     {
+        $this->accountingProposal = new \Infinovae\Generated\Bank\Cards\AccountingProposalApi($_client);
         $this->cycles = new \Infinovae\Generated\Bank\Cards\CyclesApi($_client);
         $this->entries = new \Infinovae\Generated\Bank\Cards\EntriesApi($_client);
         $this->settlements = new \Infinovae\Generated\Bank\Cards\SettlementsApi($_client);
