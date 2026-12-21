@@ -29,7 +29,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 final class Client extends Facade
 {
     /** This library's version: the Infinovae version whose public contract it was generated from. */
-    public const VERSION = '0.70.0';
+    public const VERSION = '0.71.0';
 
     /** Methods a server may receive twice without harm (RFC 9110). */
     private const IDEMPOTENT = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
